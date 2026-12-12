@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>২৪ জুলাই — বাংলাদেশের গল্প</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:system-ui,"Noto Sans Bengali",sans-serif;overflow:hidden;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:#91ad83}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#10251ee8;border:1px solid #6e9278;border-radius:10px;padding:9px 12px;font-size:13px}
+#mission{max-width:75%;line-height:1.5}
+#message{position:fixed;top:90px;left:50%;transform:translateX(-50%);background:#10251eef;padding:12px 18px;border-radius:12px;text-align:center;display:none;max-width:90%;border:1px solid #58c990}
+#controls{position:fixed;bottom:18px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px}
+.ctrl{border:1px solid #ffffff70;background:#183b31dd;color:white;border-radius:12px;font-size:20px;touch-action:none}
+.ctrl:active{background:#35c98b;color:#10251e}
+#talk{width:75px;height:65px;font-size:14px;font-weight:bold}
+#run{width:65px;height:48px;font-size:13px}
+#start{position:fixed;inset:0;background:linear-gradient(#10251eef,#101820f5);display:flex;align-items:center;justify-content:center;text-align:center;padding:25px}
+#startBox{max-width:430px}
+#start h1{font-size:clamp(30px,8vw,48px);color:#54d49b}
+#start button{padding:14px 30px;border:0;border-radius:10px;background:#35c98b;font-size:18px;font-weight:bold}
+.small{color:#c1d1ca;font-size:13px;line-height:1.7}
+@media(min-width:800px){#controls{opacity:.65}.pad{grid-template-columns:repeat(3,55px);grid-template-rows:repeat(2,55px)}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+ <div class="panel">👤 আরিফ হাসান<br>📍 ঢাকা শহর</div>
+ <div class="panel" id="mission">মিশন ১: বিশ্ববিদ্যালয়ের গেটে যাও</div>
+</div>
+<div id="message" role="status" aria-live="polite"></div>
+
+<div id="controls">
+ <div class="pad">
+  <span></span><button class="ctrl" data-key="up" aria-label="সামনে">▲</button><span></span>
+  <button class="ctrl" data-key="left" aria-label="বামে">◀</button>
+  <button class="ctrl" data-key="down" aria-label="পেছনে">▼</button>
+  <button class="ctrl" data-key="right" aria-label="ডানে">▶</button>
+ </div>
+ <div style="display:flex;gap:8px;align-items:end">
+  <button class="ctrl" id="run">দৌড়</button>
+  <button class="ctrl" id="talk">কথা<br>বলুন</button>
+ </div>
+</div>
+
+<div id="start">
+ <div id="startBox">
+  <div style="font-size:48px" aria-hidden="true">🇧🇩</div>
+  <h1>২৪ জুলাই</h1>
+  <h2>বাংলাদেশের গল্প</h2>
+  <p class="small">একজন সাধারণ বিশ্ববিদ্যালয় শিক্ষার্থীর গল্প।<br>ঢাকার ছোট্ট শহরে তোমার যাত্রা শুরু হোক।</p>
+  <button id="begin">গেম শুরু করুন</button>
+  <p class="small">PC: WASD / Arrow Keys · Shift = দৌড় · E = কথা</p>
+ </div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const missionBox=document.getElementById("mission");
+const message=document.getElementById("message");
+
+let W=0,H=0,worldW=1800,worldH=1300;
+let camera={x:0,y:0};
+let started=false,mission=1,messageTimer=0;
+const keys={};
+const touch={up:false,down:false,left:false,right:false,run:false};
+
+const player={x:260,y:900,w:25,h:34,speed:2.4};
+const gate={x:850,y:390,w:170,h:30};
+const npcs=[
+ {name:"রাকিব",x:1080,y:410,color:"#347fd1",said:"আরিফ! অবশেষে তোমাকে পেলাম। চলো, বিশ্ববিদ্যালয়টা ঘুরে দেখি।"},
+ {name:"নীলা",x:1240,y:650,color:"#bd5797",said:"হ্যালো আরিফ। নতুন শহরে কেমন লাগছে? কোনো সাহায্য লাগলে বলো।"},
+ {name:"চায়ের দোকানি",x:460,y:720,color:"#a66c35",said:"বাবা, চা খাবে? ঢাকায় নতুন এসেছ নাকি?"}
+];
+
+const buildings=[
+ {x:80,y:120,w:300,h:190,c:"#c99c72",name:"ছাত্রাবাস"},
+ {x:490,y:100,w:260,h:210,c:"#d6b27f",name:"লাইব্রেরি"},
+ {x:1100,y:100,w:300,h:210,c:"#b7a0c9",name:"একাডেমিক ভবন"},
+ {x:80,y:500,w:240,h:150,c:"#c28c65",name:"চায়ের দোকান"},
+ {x:1400,y:500,w:290,h:210,c:"#c3aa81",name:"বাজার"},
+ {x:400,y:1050,w:330,h:150,c:"#c5a47d",name:"আবাসিক ভবন"},
+ {x:1050,y:1000,w:330,h:170,c:"#d2ad77",name:"ক্যাফেটেরিয়া"}
+];
+
+function resize(){
+ const dpr=Math.min(devicePixelRatio||1,2);
+ W=innerWidth;H=innerHeight;
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize",resize);resize();
+
+function rect(x,y,w,h,c){
+ ctx.fillStyle=c;ctx.fillRect(x-camera.x,y-camera.y,w,h);
+}
+function text(t,x,y,size=16,color="#fff"){
+ ctx.fillStyle=color;ctx.font=`bold ${size}px system-ui`;
+ ctx.fillText(t,x-camera.x,y-camera.y);
+}
+function drawBuilding(b){
+ rect(b.x+5,b.y+7,b.w,b.h,"#34483b");
+ rect(b.x,b.y,b.w,b.h,b.c);
+ rect(b.x,b.y,b.w,20,"#79604d");
+ for(let x=b.x+25;x<b.x+b.w-15;x+=55){
+  for(let y=b.y+42;y<b.y+b.h-30;y+=55)rect(x,y,27,30,"#527e89");
+ }
+ text(b.name,b.x+10,b.y+b.h+22,13,"#fff");
+}
+function drawRoads(){
+ rect(0,350,worldW,125,"#777b78");
+ rect(780,0,120,worldH,"#777b78");
+ rect(0,850,worldW,100,"#777b78");
+ ctx.strokeStyle="#e9df9d";ctx.setLineDash([22,20]);ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.moveTo(-camera.x,412-camera.y);ctx.lineTo(worldW-camera.x,412-camera.y);
+ ctx.moveTo(840-camera.x,-camera.y);ctx.lineTo(840-camera.x,worldH-camera.y);
+ ctx.stroke();ctx.setLineDash([]);
+}
+function drawGate(){
+ rect(gate.x,gate.y,gate.w,gate.h,"#315b43");
+ rect(gate.x+8,gate.y-42,gate.w-16,42,"#8c633c");
+ text("বিশ্ববিদ্যালয়",gate.x+35,gate.y-15,17);
+}
+function drawPerson(p,isPlayer=false){
+ const x=p.x-camera.x,y=p.y-camera.y;
+ ctx.fillStyle="#0004";ctx.beginPath();ctx.ellipse(x,y+15,15,6,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=isPlayer?"#2c8a63":p.color;
+ ctx.fillRect(x-10,y-7,20,25);
+ ctx.fillStyle="#b87951";ctx.beginPath();ctx.arc(x,y-15,11,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#171717";ctx.beginPath();ctx.arc(x,y-20,10,Math.PI,Math.PI*2);ctx.fill();
+ text(isPlayer?"আরিফ":p.name,p.x-20,p.y-34,12,"#fff");
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle="#91ad83";ctx.fillRect(0,0,W,H);
+ drawRoads();
+ buildings.forEach(drawBuilding);
+ drawGate();
+ npcs.forEach(n=>drawPerson(n));
+ drawPerson(player,true);
+ const near=npcs.find(n=>Math.hypot(n.x-player.x,n.y-player.y)<65);
+ if(near)text("E চাপুন / কথা বলুন",player.x-48,player.y+48,12,"#fff");
+}
+function showMessage(t){
+ message.textContent=t;message.style.display="block";messageTimer=260;
+}
+function interact(){
+ if(!started)return;
+ const near=npcs.find(n=>Math.hypot(n.x-player.x,n.y-player.y)<75);
+ if(!near){showMessage("কথা বলার জন্য কোনো চরিত্রের কাছে যাও।");return;}
+ showMessage(near.name+": "+near.said);
+ if(mission===2&&near.name==="রাকিব"){
+  mission=3;
+  missionBox.textContent="মিশন সম্পন্ন! অধ্যায় ১-এর প্রথম কাজ শেষ।";
+  showMessage("অভিনন্দন! তুমি প্রথম মিশন সম্পন্ন করেছ।");
+  localStorage.setItem("julyDemoMission","3");
+ }
+}
+function update(){
+ if(!started)return;
+ let dx=0,dy=0;
+ if(keys.w||keys.ArrowUp||touch.up)dy--;
+ if(keys.s||keys.ArrowDown||touch.down)dy++;
+ if(keys.a||keys.ArrowLeft||touch.left)dx--;
+ if(keys.d||keys.ArrowRight||touch.right)dx++;
+ const length=Math.hypot(dx,dy)||1;
+ const speed=(keys.Shift||touch.run)?player.speed*1.7:player.speed;
+ player.x+=dx/length*speed;
+ player.y+=dy/length*speed;
+ player.x=Math.max(25,Math.min(worldW-25,player.x));
+ player.y=Math.max(25,Math.min(worldH-25,player.y));
+
+ if(mission===1&&player.x>gate.x-45&&player.x<gate.x+gate.w+45&&player.y>gate.y-80&&player.y<gate.y+90){
+  mission=2;
+  missionBox.textContent="মিশন ২: রাকিবের সঙ্গে কথা বলুন";
+  showMessage("তুমি বিশ্ববিদ্যালয়ে পৌঁছেছ! এবার রাকিবের সঙ্গে কথা বলো।");
+ }
+ camera.x=Math.max(0,Math.min(worldW-W,player.x-W/2));
+ camera.y=Math.max(0,Math.min(worldH-H,player.y-H/2));
+ if(messageTimer>0&&--messageTimer===0)message.style.display="none";
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+loop();
+
+document.getElementById("begin").onclick=()=>{
+ started=true;
+ document.getElementById("start").style.display="none";
+ showMessage("আরিফ, বিশ্ববিদ্যালয়ের গেটের দিকে এগিয়ে যাও।");
+};
+addEventListener("keydown",e=>{
+ keys[e.key]=true;
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+ if(e.key.toLowerCase()==="e")interact();
+});
+addEventListener("keyup",e=>keys[e.key]=false);
+
+document.querySelectorAll("[data-key]").forEach(btn=>{
+ const k=btn.dataset.key;
+ btn.addEventListener("pointerdown",e=>{e.preventDefault();touch[k]=true;});
+ ["pointerup","pointercancel","pointerleave"].forEach(ev=>btn.addEventListener(ev,()=>touch[k]=false));
+});
+const runBtn=document.getElementById("run");
+runBtn.addEventListener("pointerdown",e=>{e.preventDefault();touch.run=true;});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>runBtn.addEventListener(ev,()=>touch.run=false));
+document.getElementById("talk").addEventListener("pointerdown",e=>{e.preventDefault();interact();});
+
+if(Number(localStorage.getItem("julyDemoMission")||"1")>=3){
+ mission=3;
+ missionBox.textContent="মিশন সম্পন্ন! অধ্যায় ১-এর প্রথম কাজ শেষ।";
+}
+</script>
+</body>
+</html>
