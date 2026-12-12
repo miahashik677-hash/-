@@ -1,0 +1,688 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="২৪ জুলাই — বাংলাদেশের গল্প। সম্পূর্ণ Game Design Document Version 1.0">
+<title>২৪ জুলাই — বাংলাদেশের গল্প | Game Design Document</title>
+
+<style>
+:root {
+  --bg: #101820;
+  --panel: #192630;
+  --panel2: #213541;
+  --text: #edf4f5;
+  --muted: #a9bbc3;
+  --accent: #35c98b;
+  --gold: #e8bd61;
+  --line: #344954;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, "Noto Sans Bengali", sans-serif;
+  line-height: 1.85;
+}
+header {
+  min-height: 390px;
+  padding: 65px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background:
+    linear-gradient(135deg, rgba(7,24,30,.97), rgba(13,65,54,.88)),
+    radial-gradient(circle at top, #28785d, #101820);
+  border-bottom: 4px solid var(--accent);
+}
+header .tag {
+  color: var(--gold);
+  letter-spacing: 3px;
+  font-size: 13px;
+  font-weight: bold;
+}
+header h1 {
+  font-size: clamp(30px, 6vw, 55px);
+  line-height: 1.3;
+  margin: 18px 0 8px;
+}
+header h2 {
+  font-size: clamp(15px, 3vw, 22px);
+  color: #c4d7d5;
+  font-weight: 500;
+  margin: 0;
+}
+header p {
+  color: var(--muted);
+  margin-top: 25px;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 25px;
+}
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  background: var(--accent);
+  color: #06251a;
+}
+button.secondary {
+  background: var(--panel2);
+  color: white;
+  border: 1px solid var(--line);
+}
+.container {
+  max-width: 1050px;
+  margin: auto;
+  padding: 25px 18px 70px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 25px;
+  align-items: start;
+}
+nav {
+  position: sticky;
+  top: 15px;
+  max-height: calc(100vh - 30px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+}
+nav h3 {
+  color: var(--accent);
+  margin-top: 0;
+}
+nav a {
+  display: block;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 5px 0;
+  font-size: 13px;
+}
+nav a:hover { color: var(--accent); }
+section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 22px;
+  scroll-margin-top: 15px;
+}
+h2.section-title {
+  color: var(--accent);
+  font-size: 23px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-top: 0;
+}
+h3 {
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+p { margin: 8px 0; }
+ul, ol { padding-left: 25px; }
+li { margin: 5px 0; }
+.card {
+  background: var(--panel2);
+  padding: 15px;
+  border-radius: 9px;
+  margin: 12px 0;
+  border-left: 3px solid var(--accent);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.stat {
+  background: var(--panel2);
+  border-radius: 9px;
+  padding: 15px;
+}
+.stat strong {
+  display: block;
+  color: var(--gold);
+  font-size: 18px;
+}
+.mission {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mission:last-child { border: 0; }
+.mission b { color: var(--accent); }
+.quote {
+  border-left: 4px solid var(--gold);
+  background: var(--panel2);
+  padding: 18px;
+  font-size: 18px;
+  font-style: italic;
+  border-radius: 6px;
+}
+footer {
+  text-align: center;
+  padding: 30px 15px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+@media(max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  nav {
+    position: static;
+    max-height: none;
+  }
+  section { padding: 18px; }
+}
+@media print {
+  :root {
+    --bg: white;
+    --panel: white;
+    --panel2: #f3f5f5;
+    --text: #111;
+    --muted: #444;
+    --accent: #087b50;
+    --gold: #805a0b;
+    --line: #ccc;
+  }
+  body { background: white; color: #111; }
+  header { background: white; color: #111; border-bottom: 2px solid #087b50; }
+  header h2, header p { color: #333; }
+  nav, .actions { display: none; }
+  .layout { display: block; }
+  section { break-inside: avoid; border: 1px solid #ddd; }
+  .container { max-width: 100%; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="tag">GAME DESIGN DOCUMENT · VERSION 1.0</div>
+  <h1>২৪ জুলাই — বাংলাদেশের গল্প</h1>
+  <h2>24 JULY: THE STORY OF BANGLADESH</h2>
+  <p>বাংলাদেশের ইতিহাস, মানুষের জীবন, মানবিকতা ও পরিবর্তনের গল্প</p>
+  <div class="actions">
+    <button onclick="window.print()">Print / Save as PDF</button>
+    <button class="secondary" onclick="document.getElementById('toc').scrollIntoView()">সূচিপত্র দেখুন</button>
+  </div>
+</header>
+
+<div class="container">
+<div class="layout">
+
+<nav id="toc">
+<h3>সূচিপত্র</h3>
+<a href="#s1">০১. গেমের পরিচিতি</a>
+<a href="#s2">০২. মূল কাহিনি</a>
+<a href="#s3">০৩. প্রধান চরিত্র</a>
+<a href="#s4">০৪. ওপেন-ওয়ার্ল্ড ম্যাপ</a>
+<a href="#s5">০৫. অধ্যায় ও মিশন</a>
+<a href="#s6">০৬. গেমে কী করা যাবে</a>
+<a href="#s7">০৭. বিশেষ ফিচার</a>
+<a href="#s8">০৮. কন্ট্রোল</a>
+<a href="#s9">০৯. গ্রাফিক্স</a>
+<a href="#s10">১০. সাউন্ড ও কণ্ঠ</a>
+<a href="#s11">১১. ইতিহাস ও বাস্তবতা</a>
+<a href="#s12">১২. ম্যাপের বিশেষ ব্যবস্থা</a>
+<a href="#s13">১৩. গেমের অর্থনীতি</a>
+<a href="#s14">১৪. মেনু ও ইন্টারফেস</a>
+<a href="#s15">১৫. নিরাপত্তা ও সম্মান</a>
+<a href="#s16">১৬. তৈরির পর্যায়</a>
+<a href="#s17">১৭. ভবিষ্যৎ আপডেট</a>
+<a href="#s18">১৮. চূড়ান্ত লক্ষ্য</a>
+</nav>
+
+<main>
+
+<section id="s1">
+<h2 class="section-title">০১. গেমের পরিচিতি</h2>
+<div class="grid">
+<div class="stat"><strong>গেমের নাম</strong>২৪ জুলাই — বাংলাদেশের গল্প</div>
+<div class="stat"><strong>ইংরেজি নাম</strong>24 JULY: THE STORY OF BANGLADESH</div>
+<div class="stat"><strong>গ্রাফিক্স</strong>Realistic 3D</div>
+<div class="stat"><strong>প্রধান ভাষা</strong>বাংলা</div>
+<div class="stat"><strong>অতিরিক্ত ভাষা</strong>ইংরেজি</div>
+<div class="stat"><strong>প্ল্যাটফর্ম</strong>Android · Windows PC</div>
+</div>
+<h3>গেমের ধরন</h3>
+<ul>
+<li>Open World</li><li>Historical Adventure</li>
+<li>Story Simulation</li><li>Exploration</li>
+<li>Life Simulation</li>
+</ul>
+<h3>খেলার ধরন</h3>
+<ul><li>Single Player</li><li>ভবিষ্যতে Online Multiplayer</li></ul>
+<p><b>গেমের সময়কাল:</b> জুলাই–আগস্ট ২০২৪</p>
+<p><b>মূল গল্পের কেন্দ্র:</b> ২৪ জুলাই ২০২৪ এবং বাংলাদেশের জুলাই আন্দোলনের ঐতিহাসিক প্রেক্ষাপট।</p>
+<p><b>মূল উদ্দেশ্য:</b> একজন সাধারণ বিশ্ববিদ্যালয় শিক্ষার্থীর চোখ দিয়ে বাংলাদেশের একটি গুরুত্বপূর্ণ সময়ের ইতিহাস, মানুষের জীবন, সামাজিক পরিস্থিতি, ঐক্য, মানবিকতা ও পরিবর্তনের গল্প তুলে ধরা।</p>
+</section>
+
+<section id="s2">
+<h2 class="section-title">০২. গেমের মূল কাহিনি</h2>
+<p>গল্পের প্রধান চরিত্র আরিফ হাসান। আরিফ বাংলাদেশের একটি গ্রামের সাধারণ পরিবারের ছেলে। তার স্বপ্ন বিশ্ববিদ্যালয়ে পড়াশোনা শেষ করে ভালো চাকরি করা এবং পরিবারের দায়িত্ব নেওয়া।</p>
+<p>বিশ্ববিদ্যালয়ে ভর্তি হওয়ার পর সে ঢাকায় চলে আসে। ঢাকায় তার নতুন জীবন শুরু হয়। নতুন বন্ধু, বিশ্ববিদ্যালয়, ছাত্রাবাস, খাবারের দোকান, রিকশা, বাস ও ব্যস্ত রাস্তা—সবকিছু তার কাছে নতুন।</p>
+<h3>তার জীবনের গুরুত্বপূর্ণ মানুষ</h3>
+<ul>
+<li>বাবা ও মা</li><li>ছোট বোন</li><li>বন্ধু রাকিব</li>
+<li>বন্ধু নীলা</li><li>বিশ্ববিদ্যালয়ের শিক্ষক</li>
+<li>অন্যান্য শিক্ষার্থী</li>
+</ul>
+<p>২০২৪ সালের জুলাই মাসে দেশের পরিস্থিতি পরিবর্তিত হতে শুরু করে। শিক্ষার্থীদের কোটা সংস্কারের দাবি, আন্দোলন, সংঘাত, যোগাযোগব্যবস্থার বিঘ্ন এবং সাধারণ মানুষের জীবনে এর প্রভাব আরিফের জীবনেও পরিবর্তন নিয়ে আসে।</p>
+<p>আরিফ বিভিন্ন ঘটনা প্রত্যক্ষ করে, বন্ধুদের খোঁজ নেয়, পরিবারের সঙ্গে যোগাযোগের চেষ্টা করে এবং মানুষের সাহায্যে এগিয়ে আসে। ২৪ জুলাই তার জীবনের একটি বিশেষ দিন।</p>
+<p>পরবর্তী সময়ে সে দেশের বিভিন্ন স্থানের পরিস্থিতি সম্পর্কে জানতে পারে। গল্প এগিয়ে যায় আগস্টের ঐতিহাসিক পরিবর্তনের দিকে।</p>
+<p>গেমের শেষ অংশে আরিফ উপলব্ধি করে যে একটি দেশের ভবিষ্যৎ গড়তে শুধু পরিবর্তন নয়, ন্যায়বিচার, মানবিকতা, দায়িত্বশীলতা এবং মানুষের অধিকার রক্ষা করাও গুরুত্বপূর্ণ।</p>
+<div class="card">গল্পে বাস্তব ইতিহাস ও কাল্পনিক চরিত্রের অভিজ্ঞতা আলাদা থাকবে।</div>
+</section>
+
+<section id="s3">
+<h2 class="section-title">০৩. প্রধান চরিত্র</h2>
+<h3>১. আরিফ হাসান — Main Hero</h3>
+<p><b>বয়স:</b> ২২ বছর</p>
+<p><b>পরিচয়:</b> বিশ্ববিদ্যালয়ের শিক্ষার্থী</p>
+<p><b>জন্মস্থান:</b> বাংলাদেশের একটি গ্রাম</p>
+<p><b>বর্তমান ঠিকানা:</b> ঢাকা শহরের ছাত্রাবাস</p>
+<p><b>চেহারা:</b> মাঝারি গড়ন, কালো চুল, বাদামি চোখ, স্বাভাবিক তরুণের চেহারা।</p>
+<p><b>পোশাক:</b> সাধারণ শার্ট, জিন্স প্যান্ট, কাঁধে ব্যাগ ও সাধারণ জুতা।</p>
+<p><b>স্বভাব:</b> সাহসী, মানবিক, বন্ধুবৎসল, চিন্তাশীল ও দায়িত্বশীল।</p>
+
+<h3>২. রাকিব — Best Friend</h3>
+<p>বয়স ২৩ বছর। আরিফের বিশ্ববিদ্যালয়ের বন্ধু। স্বভাব হাসিখুশি, বন্ধুবৎসল ও সহায়ক।</p>
+
+<h3>৩. নীলা — University Friend</h3>
+<p>বয়স ২১ বছর। বিশ্ববিদ্যালয়ের ছাত্রী। স্বভাব বুদ্ধিমান, সাহসী ও মানবিক।</p>
+
+<h3>৪. আরিফের বাবা</h3>
+<p>বয়স ৫০ বছর। গ্রামের সাধারণ পরিশ্রমী মানুষ।</p>
+
+<h3>৫. আরিফের মা</h3>
+<p>বয়স ৪৫ বছর। গৃহিণী।</p>
+
+<h3>৬. আরিফের ছোট বোন</h3>
+<p>বয়স ১৪ বছর। স্কুলের শিক্ষার্থী।</p>
+
+<h3>৭. বিশ্ববিদ্যালয়ের শিক্ষক</h3>
+<p>বয়স ৫০ বছর। শিক্ষক ও শিক্ষার্থীদের পরামর্শদাতা।</p>
+
+<h3>৮. অন্যান্য চরিত্র</h3>
+<ul>
+<li>বিশ্ববিদ্যালয়ের শিক্ষার্থী</li><li>সাংবাদিক</li>
+<li>দোকানদার</li><li>রিকশাচালক</li><li>বাসচালক</li>
+<li>চিকিৎসক ও নার্স</li><li>সাধারণ পথচারী</li>
+<li>পুলিশ ও বিভিন্ন পেশার মানুষ</li>
+</ul>
+<p>সব চরিত্রের নিজস্ব পোশাক, চেহারা, কণ্ঠ এবং পরিচয় থাকবে।</p>
+</section>
+
+<section id="s4">
+<h2 class="section-title">০৪. সম্পূর্ণ ওপেন-ওয়ার্ল্ড ম্যাপ</h2>
+<h3>ঢাকা শহর — প্রথম পর্যায়ের প্রধান ম্যাপ</h3>
+<ul>
+<li>ঢাকা বিশ্ববিদ্যালয়</li><li>শাহবাগ</li><li>নীলক্ষেত</li>
+<li>নিউমার্কেট</li><li>ধানমন্ডি</li><li>মোহাম্মদপুর</li>
+<li>মিরপুর</li><li>ফার্মগেট</li><li>কারওয়ান বাজার</li>
+<li>মতিঝিল</li><li>গুলিস্তান</li><li>পুরান ঢাকা</li>
+<li>সদরঘাট</li><li>কমলাপুর</li><li>উত্তরা</li>
+<li>বিমানবন্দর এলাকা</li>
+</ul>
+<h3>অন্যান্য বিভাগ</h3>
+<ul>
+<li>চট্টগ্রাম</li><li>রাজশাহী</li><li>খুলনা</li>
+<li>বরিশাল</li><li>সিলেট</li><li>রংপুর</li><li>ময়মনসিংহ</li>
+</ul>
+<h3>অন্যান্য গুরুত্বপূর্ণ স্থান</h3>
+<ul>
+<li>সাভার</li><li>আশুলিয়া</li><li>গাজীপুর</li>
+<li>নারায়ণগঞ্জ</li><li>কক্সবাজার</li><li>কুমিল্লা</li>
+<li>নরসিংদী</li><li>যশোর</li><li>বগুড়া</li><li>কুষ্টিয়া</li>
+</ul>
+<h3>ম্যাপের পরিবেশ</h3>
+<ul>
+<li>বাস্তবসম্মত রাস্তা ও ফুটপাত</li><li>বাজার ও দোকানপাট</li>
+<li>বাসস্ট্যান্ড ও রেলস্টেশন</li><li>হাসপাতাল ও বিশ্ববিদ্যালয়</li>
+<li>ছাত্রাবাস ও আবাসিক ভবন</li><li>পার্ক, নদী ও সেতু</li>
+<li>লঞ্চঘাট, মসজিদ, স্কুল ও কলেজ</li>
+</ul>
+<div class="card">প্রথম সংস্করণে ঢাকা শহরের সীমিত একটি এলাকা তৈরি হবে। পরে পর্যায়ক্রমে নতুন অঞ্চল যুক্ত হবে।</div>
+</section>
+
+<section id="s5">
+<h2 class="section-title">০৫. গেমের অধ্যায় ও মিশন</h2>
+
+<h3>CHAPTER 01 — নতুন শহরে নতুন জীবন</h3>
+<div class="mission"><b>MISSION 01:</b> গ্রামের বাড়ি থেকে বিদায়।</div>
+<div class="mission"><b>MISSION 02:</b> বাসে করে ঢাকায় আগমন।</div>
+<div class="mission"><b>MISSION 03:</b> ছাত্রাবাস খুঁজে বের করা।</div>
+<div class="mission"><b>MISSION 04:</b> রাকিবের সঙ্গে পরিচয়।</div>
+<div class="mission"><b>MISSION 05:</b> বিশ্ববিদ্যালয় ঘুরে দেখা।</div>
+<div class="mission"><b>MISSION 06:</b> পরিবারের সঙ্গে ফোনে কথা।</div>
+<div class="mission"><b>MISSION 07:</b> বন্ধুদের সঙ্গে আড্ডা।</div>
+<div class="mission"><b>MISSION 08:</b> বিশ্ববিদ্যালয়ের পরিবেশ সম্পর্কে জানা।</div>
+
+<h3>CHAPTER 02 — আন্দোলনের সূচনা</h3>
+<div class="mission"><b>MISSION 09:</b> কোটা সংস্কারের দাবির প্রেক্ষাপট জানা।</div>
+<div class="mission"><b>MISSION 10:</b> শিক্ষার্থীদের আলোচনা শোনা।</div>
+<div class="mission"><b>MISSION 11:</b> বন্ধুদের সঙ্গে পরিস্থিতি নিয়ে কথা বলা।</div>
+<div class="mission"><b>MISSION 12:</b> সংবাদ সংগ্রহ করা।</div>
+<div class="mission"><b>MISSION 13:</b> বিশ্ববিদ্যালয়ের শিক্ষার্থীদের অভিজ্ঞতা জানা।</div>
+<div class="mission"><b>MISSION 14:</b> পরিবারের সঙ্গে পরিস্থিতি নিয়ে আলোচনা।</div>
+
+<h3>CHAPTER 03 — উত্তাল জুলাই</h3>
+<div class="mission"><b>MISSION 15:</b> দেশের বিভিন্ন স্থানের খবর সংগ্রহ।</div>
+<div class="mission"><b>MISSION 16:</b> বন্ধুদের খোঁজ নেওয়া।</div>
+<div class="mission"><b>MISSION 17:</b> অসুস্থ মানুষের সাহায্য করা।</div>
+<div class="mission"><b>MISSION 18:</b> পরিবারের সঙ্গে যোগাযোগের চেষ্টা।</div>
+<div class="mission"><b>MISSION 19:</b> নিরাপদে ছাত্রাবাসে ফিরে আসা।</div>
+<div class="mission"><b>MISSION 20:</b> সংবাদ ও ঐতিহাসিক তথ্য সংগ্রহ।</div>
+
+<h3>CHAPTER 04 — ২৪ জুলাই</h3>
+<div class="mission"><b>MISSION 21:</b> সকালে ঘুম থেকে ওঠা।</div>
+<div class="mission"><b>MISSION 22:</b> দেশের পরিস্থিতি সম্পর্কে খবর নেওয়া।</div>
+<div class="mission"><b>MISSION 23:</b> পরিবারের সঙ্গে যোগাযোগ করা।</div>
+<div class="mission"><b>MISSION 24:</b> সীমিত যান চলাচলের পরিস্থিতি দেখা।</div>
+<div class="mission"><b>MISSION 25:</b> কারফিউ পরিস্থিতিতে দৈনন্দিন জীবনের প্রভাব বোঝা।</div>
+<div class="mission"><b>MISSION 26:</b> বন্ধুর পরিবারের খোঁজ নেওয়া।</div>
+<div class="mission"><b>MISSION 27:</b> প্রয়োজনীয় জিনিস সংগ্রহ করা।</div>
+<div class="mission"><b>MISSION 28:</b> দিনের শেষে নিজের অভিজ্ঞতা ডায়েরিতে লেখা।</div>
+
+<h3>CHAPTER 05 — নতুন পরিস্থিতি</h3>
+<div class="mission"><b>MISSION 29:</b> শিক্ষার্থীদের নতুন কর্মসূচি সম্পর্কে জানা।</div>
+<div class="mission"><b>MISSION 30:</b> বিভিন্ন মানুষের মতামত শোনা।</div>
+<div class="mission"><b>MISSION 31:</b> মানবিক সহায়তা কার্যক্রমে অংশগ্রহণ।</div>
+<div class="mission"><b>MISSION 32:</b> বিভিন্ন শহরের সংবাদ সংগ্রহ।</div>
+<div class="mission"><b>MISSION 33:</b> ঐতিহাসিক ঘটনার নথি সংরক্ষণ।</div>
+
+<h3>CHAPTER 06 — আগস্টের ঘটনাপ্রবাহ</h3>
+<div class="mission"><b>MISSION 34:</b> আগস্টের প্রথম দিনের পরিস্থিতি।</div>
+<div class="mission"><b>MISSION 35:</b> বন্ধুদের সঙ্গে যোগাযোগ।</div>
+<div class="mission"><b>MISSION 36:</b> বিভিন্ন স্থানের সংবাদ সংগ্রহ।</div>
+<div class="mission"><b>MISSION 37:</b> মানুষের অভিজ্ঞতা শোনা।</div>
+<div class="mission"><b>MISSION 38:</b> ৪ আগস্টের পরিস্থিতি সম্পর্কে জানা।</div>
+<div class="mission"><b>MISSION 39:</b> ৫ আগস্টের ঐতিহাসিক পরিবর্তন সম্পর্কে জানা।</div>
+
+<h3>CHAPTER 07 — নতুন দিনের গল্প</h3>
+<div class="mission"><b>MISSION 40:</b> পরিবারের সঙ্গে দেখা।</div>
+<div class="mission"><b>MISSION 41:</b> বিশ্ববিদ্যালয়ে ফিরে যাওয়া।</div>
+<div class="mission"><b>MISSION 42:</b> বন্ধুদের সঙ্গে পুনরায় দেখা।</div>
+<div class="mission"><b>MISSION 43:</b> দেশের ভবিষ্যৎ নিয়ে আলোচনা।</div>
+<div class="mission"><b>MISSION 44:</b> নিজের পড়াশোনা ও জীবনের নতুন পরিকল্পনা।</div>
+<div class="mission"><b>MISSION 45:</b> ইতিহাস সংরক্ষণের উদ্যোগ।</div>
+
+<h3>FINAL MISSION — নতুন বাংলাদেশের স্বপ্ন</h3>
+<p>আরিফ তার ডায়েরিতে নিজের অভিজ্ঞতা লিখবে।</p>
+<div class="quote">"একটি দেশের ইতিহাস শুধু বইয়ের পাতায় থাকে না। মানুষের স্মৃতি, ত্যাগ, স্বপ্ন এবং ভবিষ্যৎ প্রজন্মের দায়িত্বের মধ্যেও ইতিহাস বেঁচে থাকে।"</div>
+<p>গেম শেষ হবে বাংলাদেশের একটি সুন্দর দৃশ্য দিয়ে।</p>
+</section>
+
+<section id="s6">
+<h2 class="section-title">০৬. গেমে কী কী করা যাবে</h2>
+<h3>Character Activities</h3>
+<ul>
+<li>হাঁটা ও দৌড়ানো</li><li>বসা ও দাঁড়ানো</li>
+<li>সিঁড়ি দিয়ে ওঠা</li><li>ঘুমানো ও খাওয়া</li>
+<li>ফোন ব্যবহার</li><li>মানুষের সঙ্গে কথা বলা</li>
+<li>দোকানে কেনাকাটা</li><li>দরজা খোলা ও ঘরে প্রবেশ</li>
+</ul>
+<h3>Vehicle System</h3>
+<ul>
+<li>রিকশা চালানো</li><li>সাইকেল চালানো</li>
+<li>মোটরসাইকেল চালানো</li><li>প্রাইভেট কার চালানো</li>
+<li>বাসে যাতায়াত</li><li>ট্রেনে ভ্রমণ</li><li>লঞ্চে ভ্রমণ</li>
+</ul>
+<p>প্রতিটি যানবাহনের আলাদা নিয়ন্ত্রণ ও গতি থাকবে।</p>
+<h3>Social Activities</h3>
+<ul>
+<li>দোকানে যাওয়া</li><li>রেস্টুরেন্টে খাওয়া</li>
+<li>হাসপাতালে যাওয়া</li><li>বন্ধুদের সঙ্গে দেখা</li>
+<li>পরিবারের সঙ্গে কথা</li><li>সংবাদপত্র পড়া</li>
+<li>লাইব্রেরিতে যাওয়া</li><li>বিশ্ববিদ্যালয়ে ক্লাস করা</li>
+</ul>
+<h3>Humanitarian Activities</h3>
+<ul>
+<li>অসুস্থ ব্যক্তিকে হাসপাতালে পৌঁছানো</li>
+<li>খাবার ও প্রয়োজনীয় ওষুধ পৌঁছে দেওয়া</li>
+<li>নিখোঁজ বন্ধুর খোঁজ নেওয়া</li>
+<li>বিপদে পড়া মানুষকে সাহায্য করা</li>
+<li>আহত ব্যক্তির জন্য চিকিৎসা সহায়তা ডাকা</li>
+</ul>
+</section>
+
+<section id="s7">
+<h2 class="section-title">০৭. গেমের বিশেষ ফিচার</h2>
+<div class="grid">
+<div class="stat">01. Open World Exploration System</div>
+<div class="stat">02. Day and Night Cycle</div>
+<div class="stat">03. Realistic Weather System</div>
+<div class="stat">04. Rain and Thunder System</div>
+<div class="stat">05. Bengali Traffic System</div>
+<div class="stat">06. Smart NPC System</div>
+<div class="stat">07. Bengali Voice Dialogue System</div>
+<div class="stat">08. Mission and Story System</div>
+<div class="stat">09. Historical Archive System</div>
+<div class="stat">10. Smartphone System</div>
+<div class="stat">11. Mini Map and GPS</div>
+<div class="stat">12. Vehicle Driving System</div>
+<div class="stat">13. Character Customization</div>
+<div class="stat">14. House and Room System</div>
+<div class="stat">15. Save and Load System</div>
+<div class="stat">16. Interactive Environment</div>
+<div class="stat">17. Realistic Sound System</div>
+<div class="stat">18. Bengali Newspaper System</div>
+<div class="stat">19. Dynamic Crowd System</div>
+<div class="stat">20. Multiple Story Endings</div>
+</div>
+</section>
+
+<section id="s8">
+<h2 class="section-title">০৮. মোবাইল ও কম্পিউটার কন্ট্রোল</h2>
+<h3>ANDROID CONTROLS</h3>
+<p><b>স্ক্রিনের বাম পাশে:</b> Movement Joystick।</p>
+<p><b>স্ক্রিনের ডান পাশে:</b></p>
+<ul>
+<li>Camera Control</li><li>Jump Button</li><li>Run Button</li>
+<li>Interact Button</li><li>Phone Button</li><li>Map Button</li>
+</ul>
+<p><b>গাড়ি চালানোর সময়:</b> Steering, Accelerator, Brake, Exit Vehicle।</p>
+<h3>PC CONTROLS</h3>
+<div class="grid">
+<div class="stat">W — সামনে যাওয়া</div><div class="stat">S — পেছনে যাওয়া</div>
+<div class="stat">A — বামে যাওয়া</div><div class="stat">D — ডানে যাওয়া</div>
+<div class="stat">Shift — দৌড়ানো</div><div class="stat">Space — লাফানো</div>
+<div class="stat">E — Interaction</div><div class="stat">F — গাড়িতে ওঠা বা নামা</div>
+<div class="stat">M — ম্যাপ</div><div class="stat">Tab — মোবাইল ফোন</div>
+<div class="stat">Esc — Pause Menu</div>
+</div>
+</section>
+
+<section id="s9">
+<h2 class="section-title">০৯. গ্রাফিক্স ও ভিজ্যুয়াল ডিজাইন</h2>
+<p><b>VISUAL STYLE:</b> Realistic Cinematic 3D.</p>
+<h3>গ্রাফিক্সে থাকবে</h3>
+<ul>
+<li>বাস্তবসম্মত বাংলাদেশি শহর ও বিস্তারিত ভবন</li>
+<li>বাস্তবসম্মত রাস্তা ও গাছপালা</li>
+<li>নদী ও জলাশয়</li>
+<li>স্বাভাবিক মানুষের চলাফেরা</li>
+<li>দিনের আলো ও রাতের আলো</li>
+<li>বৃষ্টি ও কুয়াশা</li>
+<li>যানবাহনের আলো ও বাস্তবসম্মত ছায়া</li>
+<li>সুন্দর পরিবেশের প্রতিফলন</li>
+</ul>
+<h3>CHARACTER DESIGN</h3>
+<p>প্রধান চরিত্র আরিফের চেহারা পুরো গেমে একই থাকবে। তার পোশাক পরিবর্তন করা যাবে, কিন্তু মুখের পরিচয় অপরিবর্তিত থাকবে।</p>
+<h3>NPC CHARACTER</h3>
+<p>প্রতিটি মানুষের আলাদা চেহারা, পোশাক ও আচরণ থাকবে।</p>
+</section>
+
+<section id="s10">
+<h2 class="section-title">১০. সাউন্ড ও বাংলা কণ্ঠ</h2>
+<h3>VOICE TYPES</h3>
+<ul>
+<li>পুরুষ কণ্ঠ</li><li>নারী কণ্ঠ</li>
+<li>বয়স্ক মানুষের কণ্ঠ</li><li>তরুণদের কণ্ঠ</li>
+<li>সংবাদ পাঠকের কণ্ঠ</li>
+</ul>
+<h3>SOUND EFFECTS</h3>
+<ul>
+<li>রিকশার ঘণ্টা</li><li>বাসের হর্ন</li>
+<li>রাস্তার মানুষের কথাবার্তা</li><li>বৃষ্টির শব্দ</li>
+<li>পাখির ডাক</li><li>ট্রেনের শব্দ</li>
+<li>নদীর ঢেউ</li><li>দোকানের পরিবেশ</li>
+<li>বিশ্ববিদ্যালয়ের পরিবেশ</li>
+</ul>
+<h3>BACKGROUND MUSIC</h3>
+<ul>
+<li>আবেগপূর্ণ</li><li>রহস্যময়</li>
+<li>ঐতিহাসিক পরিবেশ</li><li>শান্ত ও চিন্তাশীল</li>
+<li>পরিস্থিতি অনুযায়ী নাটকীয়</li>
+</ul>
+</section>
+
+<section id="s11">
+<h2 class="section-title">১১. ইতিহাস ও বাস্তবতা সংরক্ষণ</h2>
+<p>গেমে বাস্তব ইতিহাসকে সম্মান করতে হবে। ঐতিহাসিক ঘটনাগুলো নির্ভরযোগ্য সংবাদ, সরকারি নথি, মানবাধিকার প্রতিবেদন ও প্রত্যক্ষদর্শীদের যাচাইকৃত বিবরণ থেকে সংগ্রহ করতে হবে।</p>
+<h3>গুরুত্বপূর্ণ বিষয়</h3>
+<ul>
+<li>২০২৪ সালের কোটা সংস্কার আন্দোলনের প্রেক্ষাপট</li>
+<li>শিক্ষার্থীদের আন্দোলন</li>
+<li>দেশের বিভিন্ন স্থানের পরিস্থিতি</li>
+<li>ইন্টারনেট ও যোগাযোগব্যবস্থার বিঘ্ন</li>
+<li>কারফিউ ও দৈনন্দিন জীবনের প্রভাব</li>
+<li>মানুষের অভিজ্ঞতা</li>
+<li>আগস্টের ঐতিহাসিক পরিবর্তন</li>
+</ul>
+<h3>ইতিহাস সংরক্ষণের নিয়ম</h3>
+<ul>
+<li>ঐতিহাসিক চরিত্রের মুখে বানানো সংলাপ বসানো যাবে না।</li>
+<li>কাল্পনিক চরিত্রের সংলাপকে বাস্তব বক্তব্য হিসেবে দেখানো যাবে না।</li>
+<li>নিহত, আহত ও ক্ষতিগ্রস্ত মানুষের প্রতি সম্মান বজায় রাখতে হবে।</li>
+<li>সহিংসতার দৃশ্যকে বিনোদন বা পুরস্কার হিসেবে উপস্থাপন করা যাবে না।</li>
+</ul>
+</section>
+
+<section id="s12">
+<h2 class="section-title">১২. ম্যাপের বিশেষ ব্যবস্থা</h2>
+<p><b>ঢাকা:</b> ব্যস্ত শহর, যানবাহন, বিশ্ববিদ্যালয়, বাজার ও আবাসিক এলাকা।</p>
+<p><b>চট্টগ্রাম:</b> পাহাড়, বন্দর ও শহরের রাস্তা।</p>
+<p><b>রাজশাহী:</b> বিশ্ববিদ্যালয়, শহর ও শান্ত পরিবেশ।</p>
+<p><b>সিলেট:</b> সবুজ প্রকৃতি, শহর ও চা-বাগান।</p>
+<p><b>খুলনা:</b> শহর, নদী ও আশপাশের পরিবেশ।</p>
+<p><b>বরিশাল:</b> নদী, লঞ্চঘাট ও শহর।</p>
+<p><b>রংপুর:</b> শহর ও শিক্ষাপ্রতিষ্ঠান।</p>
+<p><b>ময়মনসিংহ:</b> শিক্ষাপ্রতিষ্ঠান ও নদীর পরিবেশ।</p>
+</section>
+
+<section id="s13">
+<h2 class="section-title">১৩. গেমের অর্থনীতি</h2>
+<p>আরিফের একটি ব্যক্তিগত অর্থের ব্যবস্থা থাকবে।</p>
+<h3>টাকা পাওয়ার উৎস</h3>
+<ul><li>পরিবারের কাছ থেকে টাকা</li><li>বৈধ পার্টটাইম কাজ</li><li>স্কলারশিপ</li><li>অন্যান্য গল্পভিত্তিক পুরস্কার</li></ul>
+<h3>টাকা খরচ</h3>
+<ul><li>খাবার</li><li>পোশাক</li><li>যাতায়াত</li><li>বই</li><li>বাসা ভাড়া</li><li>অন্যান্য প্রয়োজনীয় জিনিস</li></ul>
+<p>গেমে অর্থের পরিমাণ বাস্তবসম্মত রাখতে হবে।</p>
+</section>
+
+<section id="s14">
+<h2 class="section-title">১৪. মেনু ও গেমের ইন্টারফেস</h2>
+<h3>MAIN MENU</h3>
+<ol>
+<li>NEW GAME</li><li>CONTINUE GAME</li>
+<li>STORY CHAPTERS</li><li>MAP</li><li>CHARACTER</li>
+<li>SETTINGS</li><li>HISTORICAL ARCHIVE</li><li>CREDITS</li>
+</ol>
+<h3>SETTINGS</h3>
+<ul>
+<li>Graphics Quality</li><li>Sound Volume</li>
+<li>Music Volume</li><li>Language</li>
+<li>Camera Sensitivity</li><li>Control Settings</li>
+<li>Subtitles</li><li>Performance Mode</li>
+</ul>
+</section>
+
+<section id="s15">
+<h2 class="section-title">১৫. গেমের নিরাপত্তা ও সম্মানজনক উপস্থাপনা</h2>
+<ul>
+<li>কোনো বাস্তব ব্যক্তিকে প্রমাণ ছাড়া অপরাধী হিসেবে দেখানো যাবে না।</li>
+<li>রাজনৈতিক দল বা ব্যক্তির বক্তব্য যথাযথ প্রেক্ষাপটে উপস্থাপন করতে হবে।</li>
+<li>ঐতিহাসিকভাবে বিতর্কিত তথ্যকে যাচাই ছাড়া সত্য হিসেবে দেখানো যাবে না।</li>
+<li>সাধারণ মানুষের ব্যক্তিগত পরিচয় ও গোপনীয়তা রক্ষা করতে হবে।</li>
+<li>বাস্তব মানুষের ছবি ও ভিডিও ব্যবহারে অনুমতি ও কপিরাইট মানতে হবে।</li>
+<li>শিশু ও পরিবারের উপযোগী কনটেন্ট রাখতে হবে।</li>
+<li>সহিংসতার পরিবর্তে মানবিকতা ও ইতিহাসকে গুরুত্ব দিতে হবে।</li>
+</ul>
+</section>
+
+<section id="s16">
+<h2 class="section-title">১৬. গেম তৈরির পর্যায়</h2>
+<div class="mission"><b>PHASE 01:</b> প্রধান চরিত্র ও তার পরিচয় তৈরি।</div>
+<div class="mission"><b>PHASE 02:</b> ঢাকার ছোট একটি 3D ম্যাপ তৈরি।</div>
+<div class="mission"><b>PHASE 03:</b> হাঁটা, দৌড়ানো ও ক্যামেরা নিয়ন্ত্রণ।</div>
+<div class="mission"><b>PHASE 04:</b> রিকশা, মোটরসাইকেল ও গাড়ি চালানোর ব্যবস্থা।</div>
+<div class="mission"><b>PHASE 05:</b> NPC ও বাংলা সংলাপ।</div>
+<div class="mission"><b>PHASE 06:</b> প্রথম অধ্যায়ের মিশন তৈরি।</div>
+<div class="mission"><b>PHASE 07:</b> ২৪ জুলাইয়ের ঐতিহাসিক অধ্যায় তৈরি।</div>
+<div class="mission"><b>PHASE 08:</b> আগস্টের ঐতিহাসিক অধ্যায় তৈরি।</div>
+<div class="mission"><b>PHASE 09:</b> ঢাকার নতুন এলাকা যোগ করা।</div>
+<div class="mission"><b>PHASE 10:</b> বাংলাদেশের অন্যান্য শহর যুক্ত করা।</div>
+<div class="mission"><b>PHASE 11:</b> Android ও PC সংস্করণ তৈরি।</div>
+<div class="mission"><b>PHASE 12:</b> পরীক্ষা, সংশোধন ও প্রকাশ।</div>
+</section>
+
+<section id="s17">
+<h2 class="section-title">১৭. ভবিষ্যৎ আপডেট</h2>
+<ul>
+<li>FUTURE UPDATE 01: বাংলাদেশের নতুন শহর ও এলাকা।</li>
+<li>FUTURE UPDATE 02: আরও ঐতিহাসিক মিশন।</li>
+<li>FUTURE UPDATE 03: নতুন চরিত্র ও গল্প।</li>
+<li>FUTURE UPDATE 04: আরও যানবাহন।</li>
+<li>FUTURE UPDATE 05: অনলাইন মাল্টিপ্লেয়ার।</li>
+<li>FUTURE UPDATE 06: বাংলাদেশের বিভিন্ন জেলার পরিবেশ।</li>
+<li>FUTURE UPDATE 07: নতুন ঐতিহাসিক আর্কাইভ।</li>
+</ul>
+</section>
+
+<section id="s18">
+<h2 class="section-title">১৮. গেমের চূড়ান্ত লক্ষ্য</h2>
+<p>একটি বড়, বাস্তবসম্মত, বাংলা ভাষাভিত্তিক, বাংলাদেশকেন্দ্রিক ওপেন-ওয়ার্ল্ড গেম তৈরি করা।</p>
+<p>গেমের খেলোয়াড় যেন বাংলাদেশের শহর, গ্রাম, মানুষ, সংস্কৃতি ও ইতিহাসের সঙ্গে পরিচিত হতে পারে।</p>
+<p>প্রথমে ছোট ঢাকা Demo তৈরি হবে। এরপর পর্যায়ক্রমে পুরো বাংলাদেশ যুক্ত হবে।</p>
+<h3>গেমটি হবে</h3>
+<ul>
+<li>বাস্তবসম্মত</li><li>গল্পনির্ভর</li><li>ইতিহাসভিত্তিক</li>
+<li>অনুসন্ধানমূলক</li><li>মানবিক</li><li>বাংলা ভাষাভিত্তিক</li>
+</ul>
+<div class="card">
+<h3>FINAL PROJECT NAME</h3>
+<h2>২৪ জুলাই — বাংলাদেশের গল্প</h2>
+<p>24 JULY: THE STORY OF BANGLADESH</p>
+<p><b>PROJECT STATUS:</b> FULL GAME CONCEPT — VERSION 1.0</p>
+</div>
+</section>
+
+</main>
+</div>
+</div>
+
+<footer>
+<p>২৪ জুলাই — বাংলাদেশের গল্প</p>
+<p>24 JULY: THE STORY OF BANGLADESH</p>
+<p>GAME DESIGN DOCUMENT · VERSION 1.0</p>
+<p>END OF DOCUMENT</p>
+</footer>
+
+</body>
+</html>
