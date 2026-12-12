@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>গল্পকণ্ঠ</title>
+<style>
+body{font-family:sans-serif;max-width:700px;margin:auto;padding:12px;background:#f4f6f4}
+textarea{width:100%;box-sizing:border-box;font-size:16px;padding:8px}
+label{display:block;margin-top:8px;font-weight:bold}
+select,input[type=range],input[type=text]{width:100%;font-size:16px;padding:6px;box-sizing:border-box}
+button{font-size:16px;padding:10px 14px;margin:6px 4px 0 0;border:0;border-radius:8px;background:#2e7d32;color:#fff}
+button.r{background:#c62828}button.g{background:#555}
+small{color:#555}
+</style>
+</head>
+<body>
+<h2>🎙️ গল্পকণ্ঠ</h2>
+<small>ট্যাগ: [নারেটর] [স্বামী] [স্ত্রী] [শিশু] [দাদা] | আবেগসহ: [স্বামী|রাগ] | বিরতি: [বিরতি=1] | নিজের ভয়েস: [আমি] ফাইলের_নাম অথবা [আমি] যেকোনো লেখা (ক্লোন)</small>
+<textarea id="script" rows="9">[নারেটর] একদিন সকালে রহিম মাঠে গেল।
+[স্বামী|রাগ] এ কী করেছ তুমি!
+[স্ত্রী|দুঃখ] আমি তো জানতাম না।
+[বিরতি=1]
+[নারেটর|আনন্দ] অবশেষে সব ঠিক হয়ে গেল।</textarea>
+
+<label>ভাষা/উচ্চারণ</label><select id="accent"><option value="bn-BD">বাংলাদেশ</option><option value="bn-IN">পশ্চিমবঙ্গ</option></select>
+<label>ডিফল্ট ভয়েস (পুরুষ/নারী)</label><select id="gender"><option>পুরুষ</option><option>নারী</option></select>
+<label>টোন</label><select id="tone"></select>
+<label>ডিফল্ট আবেগ</label><select id="emo"></select>
+<label>স্পষ্টতা</label><select id="clar"></select>
+<label>গতি (ধীর ← → দ্রুত)</label><input type="range" id="pace" min="-50" max="50" value="0">
+<label>উচ্চারণ সংশোধন (প্রতি লাইনে: শব্দ=যেভাবে পড়াতে চান)</label>
+<textarea id="pron" rows="2"></textarea>
+
+<button onclick="play()">▶ প্লে</button>
+<button class="g" onclick="stopAll()">⏹ বন্ধ</button>
+<p id="st"></p><small id="vinfo"></small>
+
+<h3>ভয়েস ক্লোন (ElevenLabs)</h3>
+<input type="text" id="key" placeholder="ElevenLabs API key">
+<label>মডেল</label>
+<select id="model">
+<option value="eleven_v3">eleven_v3</option>
+<option value="eleven_multilingual_v2">eleven_multilingual_v2</option>
+</select>
+<label>আপনার গলার নমুনা (অডিও ফাইল)</label>
+<input type="file" id="sample" accept="audio/*">
+<button onclick="cloneVoice()">🧬 আমার গলা ক্লোন করুন</button>
+<p id="cinfo"></p>
+
+<h3>আমার গলার ভয়েস (রেকর্ড)</h3>
+<input type="text" id="cname" placeholder="ফাইলের নাম লিখুন, যেমন intro">
+<button class="r" onclick="startRec()">🎤 রেকর্ড শুরু</button>
+<button class="g" onclick="stopRec()">⏹ রেকর্ড শেষ</button>
+<input type="file" id="cfile" accept="audio/*" onchange="upClip(this)">
+<p id="clist"></p>
+
+<script>
+const $=id=>document.getElementById(id);
+const CHARS={"নারেটর":[null,1],"স্বামী":["পুরুষ",0.8],"স্ত্রী":["নারী",1.1],"শিশু":["নারী",1.4],"দাদা":["পুরুষ",0.7]};
+const EMO={"স্বাভাবিক":[1,1,1],"রাগ":[1.1,0.9,1],"দুঃখ":[0.8,0.85,0.75],"আনন্দ":[1.1,1.2,1],"ভয়":[1.25,1.3,0.9]};
+const TONE={"স্বাভাবিক":[1,1],"গম্ভীর":[0.8,1],"নরম":[1,0.7],"উচ্চ":[1.2,1]};
+const CLAR={"সাধারণ":[1,150],"স্পষ্ট":[0.92,300],"অতি স্পষ্ট":[0.85,450]};
+const fill=(id,o)=>$(id).innerHTML=Object.keys(o).map(k=>`<option>${k}</option>`).join("");
+fill("tone",TONE);fill("emo",EMO);fill("clar",CLAR);$("clar").value="স্পষ্ট";
+
+let voices=[];
+function loadV(){
+  voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith("bn"));
+  $("vinfo").textContent=voices.length?"পাওয়া ভয়েস: "+voices.map(v=>v.name).join(", "):"⚠ বাংলা ভয়েস পাওয়া যায়নি। Chrome (ফোনে) বা Edge (কম্পিউটারে) ব্যবহার করুন।";
+}
+speechSynthesis.onvoiceschanged=loadV;loadV();
+
+function pick(g){
+  const ac=$("accent").value.toLowerCase();
+  let list=voices.filter(v=>v.lang.replace("_","-").toLowerCase()==ac);
+  if(!list.length)list=voices;
+  const fem=/female|nabanita|tanishaa|ananya/i;
+  const m=list.filter(v=>g=="নারী"?fem.test(v.name):!fem.test(v.name));
+  return m[0]||list[0]||null;
+}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function say(t,voice,rate,pitch,vol){
+  return new Promise(res=>{
+    const u=new SpeechSynthesisUtterance(t);
+    u.lang=$("accent").value;if(voice)u.voice=voice;
+    u.rate=clamp(rate,.3,2);u.pitch=clamp(pitch,0,2);u.volume=clamp(vol,0,1);
+    u.onend=u.onerror=res;speechSynthesis.speak(u);
+  });
+}
+const clips={};let stop=false,audio=null;
+function playClip(url){return new Promise(res=>{audio=new Audio(url);audio.onended=audio.onerror=res;audio.play().catch(res);});}
+
+async function play(){
+  stop=false;speechSynthesis.cancel();$("st").textContent="চলছে...";
+  const pron=$("pron").value.split("\n").map(l=>l.split("=")).filter(a=>a.length==2);
+  const [cr,gap]=CLAR[$("clar").value],[tp,tv]=TONE[$("tone").value];
+  const pace=1+$("pace").value/100;
+  for(const raw of $("script").value.split("\n")){
+    if(stop)return;
+    const line=raw.trim();if(!line)continue;
+    const m=line.match(/^\[([^\]=|]+)(?:\|([^\]=|]+))?(?:=([\d.]+))?\]\s*(.*)$/);
+    if(!m)return $("st").textContent="ট্যাগ নেই: "+line;
+    const tag=m[1].trim(),emo=(m[2]||$("emo").value).trim(),num=m[3],text=m[4];
+    if(tag=="বিরতি"){await wait((parseFloat(num)||1)*1000);continue;}
+    if(tag=="আমি"){
+      const u=clips[text.trim()];
+      if(u){await playClip(u);continue;}
+      if(!cloneId)return $("st").textContent="আগে গলা ক্লোন করুন বা রেকর্ড দিন";
+      try{await playClip(await cloneSpeak(text));}
+      catch(e){return $("st").textContent="ত্রুটি: "+e.message;}
+      continue;
+    }
+    if(!CHARS[tag])return $("st").textContent="অজানা ট্যাগ: ["+tag+"]";
+    if(!EMO[emo])return $("st").textContent="অজানা আবেগ: ["+emo+"]";
+    const [g,cp]=CHARS[tag],[er,ep,ev]=EMO[emo];
+    const voice=pick(g||$("gender").value);
+    let t=text;pron.forEach(([a,b])=>t=t.split(a.trim()).join(b.trim()));
+    for(const s of t.split(/(?<=[।?!])\s*/)){
+      if(stop)return;if(!s.trim())continue;
+      await say(s,voice,pace*er*cr,cp*ep*tp,ev*tv);await wait(gap);
+    }
+  }
+  $("st").textContent="শেষ ✔";
+}
+function stopAll(){stop=true;speechSynthesis.cancel();if(audio)audio.pause();$("st").textContent="বন্ধ";}
+
+let cloneId=localStorage.getItem("cloneId")||"";
+$("key").value=localStorage.getItem("elkey")||"";
+if(cloneId)$("cinfo").textContent="ক্লোন করা গলা সেভ করা আছে ✔";
+
+async function cloneVoice(){
+  const key=$("key").value.trim(),f=$("sample").files[0];
+  if(!key||!f)return alert("API key দিন ও গলার নমুনা ফাইল বেছে নিন");
+  localStorage.setItem("elkey",key);
+  const fd=new FormData();fd.append("name","MyVoice");fd.append("files",f);
+  $("cinfo").textContent="ক্লোন হচ্ছে...";
+  try{
+    const r=await fetch("https://api.elevenlabs.io/v1/voices/add",{method:"POST",headers:{"xi-api-key":key},body:fd});
+    const j=await r.json();
+    if(!r.ok)return $("cinfo").textContent="ত্রুটি: "+JSON.stringify(j);
+    cloneId=j.voice_id;localStorage.setItem("cloneId",cloneId);
+    $("cinfo").textContent="ক্লোন সফল ✔";
+  }catch(e){$("cinfo").textContent="ত্রুটি: "+e.message;}
+}
+async function cloneSpeak(text){
+  const r=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+cloneId,{
+    method:"POST",
+    headers:{"xi-api-key":$("key").value.trim(),"Content-Type":"application/json"},
+    body:JSON.stringify({text:text,model_id:$("model").value})
+  });
+  if(!r.ok)throw new Error(await r.text());
+  return URL.createObjectURL(await r.blob());
+}
+
+let rec,chunks=[];
+async function startRec(){
+  const name=$("cname").value.trim();if(!name)return alert("আগে ফাইলের নাম লিখুন");
+  const s=await navigator.mediaDevices.getUserMedia({audio:true});
+  rec=new MediaRecorder(s);chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=()=>{clips[name]=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));s.getTracks().forEach(t=>t.stop());showClips();$("st").textContent="সেভ হয়েছে: "+name;};
+  rec.start();$("st").textContent="রেকর্ড হচ্ছে... বলুন";
+}
+function stopRec(){if(rec&&rec.state!="inactive")rec.stop();}
+function upClip(inp){
+  const f=inp.files[0];if(!f)return;
+  const name=$("cname").value.trim()||f.name.replace(/\.[^.]+$/,"");
+  clips[name]=URL.createObjectURL(f);showClips();
+}
+function showClips(){$("clist").textContent="আপনার ভয়েস: "+Object.keys(clips).map(k=>"[আমি] "+k).join(" | ");}
+</script>
+</body>
+</html>
